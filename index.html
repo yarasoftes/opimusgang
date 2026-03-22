@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Arena Survivors</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-nav {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 12px 25px;
+            border-radius: 60px;
+            backdrop-filter: blur(15px);
+            z-index: 100;
+            border: 1px solid rgba(255, 215, 0, 0.5);
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 10px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 40px;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            color: #1a1a2e;
+            transform: translateY(-3px);
+        }
+
+        .screen {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s;
+            overflow-y: auto;
+            padding: 80px 20px 100px 20px;
+            z-index: 1;
+        }
+
+        .screen.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .lobby-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .lobby-header h1 {
+            font-size: 56px;
+            background: linear-gradient(135deg, #ffd700, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 25px;
+        }
+
+        .resources {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            flex-wrap: wrap;
+        }
+
+        .resource {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .current-hero {
+            background: rgba(255, 215, 0, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 40px;
+            text-align: center;
+            border: 1px solid rgba(255, 215, 0, 0.4);
+        }
+
+        .current-hero h3 {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: #ffd700;
+        }
+
+        .locations h2 {
+            text-align: center;
+            font-size: 32px;
+            margin-bottom: 30px;
+            color: #ffd700;
+        }
+
+        .location-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .location-card {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .location-card:hover {
+            transform: translateY(-10px);
+            border-color: #ffd700;
+        }
+
+        .location-card h3 {
+            font-size: 28px;
+            margin-bottom: 15px;
+        }
+
+        .start-match-btn {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 40px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            color: #1a1a2e;
+            width: 100%;
+        }
+
+        .heroes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            max-width: 1300px;
+            margin: 30px auto;
+        }
+
+        .hero-card {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .hero-card:hover {
+            transform: translateY(-5px);
+            border-color: #ffd700;
+        }
+
+        .hero-card.selected {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.2);
+        }
+
+        .create-hero-btn {
+            display: block;
+            margin: 30px auto;
+            background: linear-gradient(135deg, #4caf50, #45a049);
+            border: none;
+            padding: 14px 35px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(15px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1e2a3a, #0f172a);
+            padding: 35px;
+            border-radius: 25px;
+            min-width: 350px;
+            border: 2px solid #ffd700;
+        }
+
+        .modal-content h3 {
+            margin-bottom: 25px;
+            text-align: center;
+            color: #ffd700;
+        }
+
+        .modal-content input, .modal-content select {
+            width: 100%;
+            padding: 12px;
+            margin: 12px 0;
+            border-radius: 12px;
+            border: 1px solid #ffd700;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .modal-buttons button {
+            padding: 10px 25px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Крафт и магазин */
+        .section-title {
+            text-align: center;
+            font-size: 36px;
+            margin-bottom: 30px;
+            color: #ffd700;
+        }
+
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            max-width: 1300px;
+            margin: 0 auto 40px auto;
+        }
+
+        .item-card {
+            background: linear-gradient(135deg, rgba(0,0,0,0.7), rgba(0,0,0,0.5));
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .item-card:hover {
+            transform: translateY(-5px);
+            border-color: #ffd700;
+        }
+
+        .item-card h3 {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: #ffd700;
+        }
+
+        .item-desc {
+            font-size: 14px;
+            color: #aaa;
+            margin: 10px 0;
+        }
+
+        .item-stats {
+            background: rgba(0,0,0,0.5);
+            padding: 12px;
+            border-radius: 12px;
+            margin: 15px 0;
+        }
+
+        .item-stats p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        .cost-list {
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+        }
+
+        .cost-item {
+            display: inline-block;
+            margin: 5px 10px;
+            font-size: 14px;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 40px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            color: #1a1a2e;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .action-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .inventory-section {
+            background: linear-gradient(135deg, rgba(0,0,0,0.5), rgba(0,0,0,0.3));
+            border-radius: 20px;
+            padding: 25px;
+            margin-top: 30px;
+            max-width: 1300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .inventory-section h3 {
+            color: #ffd700;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 24px;
+        }
+
+        .inventory-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .inventory-item {
+            background: rgba(0,0,0,0.6);
+            padding: 12px 20px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            text-align: center;
+            min-width: 140px;
+        }
+
+        .inventory-item strong {
+            color: #ffd700;
+        }
+
+        .equip-btn {
+            background: #4caf50;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-top: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            color: white;
+        }
+
+        .equip-btn:hover {
+            background: #45a049;
+        }
+
+        .message {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            color: #ffd700;
+            padding: 12px 24px;
+            border-radius: 30px;
+            z-index: 200;
+            animation: fadeOut 2s forwards;
+            font-weight: bold;
+        }
+
+        @keyframes fadeOut {
+            0% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            70% { opacity: 1; }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-20px); visibility: hidden; }
+        }
+
+        /* Арена */
+        .arena-game-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: #0a0a1a;
+            position: relative;
+        }
+
+        .arena-header {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .arena-stats {
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            color: #ffd700;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        #gameCanvas {
+            flex: 1;
+            width: 100%;
+            background: #1a2a1a;
+            display: block;
+            touch-action: none;
+        }
+
+        .joystick-container {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            width: 120px;
+            height: 120px;
+            z-index: 20;
+            display: none;
+        }
+
+        .joystick-base {
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+            border: 2px solid rgba(255, 215, 0, 0.5);
+        }
+
+        .joystick-thumb {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 215, 0, 0.8);
+            border-radius: 50%;
+            transition: transform 0.05s linear;
+        }
+
+        .pause-menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 40px;
+            border-radius: 25px;
+            text-align: center;
+            z-index: 100;
+            border: 2px solid #ffd700;
+            min-width: 300px;
+        }
+
+        .pause-menu button {
+            margin: 10px;
+            min-width: 160px;
+            padding: 12px 25px;
+            font-size: 16px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .resume-btn { background: #4caf50; color: white; }
+        .exit-arena-btn { background: #f44336; color: white; }
+        .pause-btn { background: rgba(0,0,0,0.7); color: white; border: 1px solid #ffd700; border-radius: 12px; padding: 10px 20px; cursor: pointer; }
+
+        @media (max-width: 768px) {
+            .joystick-container { display: block; }
+            .stat { font-size: 0.9rem; }
+            .item-card { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-nav">
+            <button class="nav-btn" data-screen="screenLobby">🏠 ЛОББИ</button>
+            <button class="nav-btn" data-screen="screenHeroes">⚔️ ГЕРОИ</button>
+            <button class="nav-btn" data-screen="screenCrafting">🔨 КРАФТ</button>
+            <button class="nav-btn" data-screen="screenShop">🛒 МАГАЗИН</button>
+        </div>
+
+        <!-- Лобби -->
+        <div class="screen active" id="screenLobby">
+            <div class="lobby-header">
+                <h1>🏰 ARENA SURVIVORS</h1>
+                <div class="resources">
+                    <div class="resource">💰 <span id="goldAmount">500</span></div>
+                    <div class="resource">💎 <span id="crystalAmount">50</span></div>
+                    <div class="resource">🍖 <span id="foodAmount">10</span></div>
+                    <div class="resource">⚡ <span id="energyAmount">5</span></div>
+                    <div class="resource">🔩 <span id="ironAmount">25</span></div>
+                </div>
+            </div>
+            <div class="current-hero">
+                <h3>⭐ ТЕКУЩИЙ ГЕРОЙ</h3>
+                <div id="currentHeroDisplay"><p>❌ НЕ ВЫБРАН</p></div>
+                <div id="heroWeaponDisplay" style="margin-top: 10px; font-size: 14px;"></div>
+            </div>
+            <div class="locations">
+                <h2>🗺️ ЛОКАЦИИ</h2>
+                <div class="location-grid">
+                    <div class="location-card" data-location="forest">
+                        <h3>🌲 ТЁМНЫЙ ЛЕС</h3>
+                        <p>Сложность: ★☆☆☆☆</p>
+                        <p>🎁 50 золота</p>
+                        <button class="start-match-btn" data-cost-type="food">🍖 НАЧАТЬ (1 ЕДА)</button>
+                    </div>
+                    <div class="location-card" data-location="mountains">
+                        <h3>⛰️ КАМЕННЫЕ ГОРЫ</h3>
+                        <p>Сложность: ★★★☆☆</p>
+                        <p>🎁 100 золота + 5 железа</p>
+                        <button class="start-match-btn" data-cost-type="energy">⚡ НАЧАТЬ (1 ЭНЕРГИЯ)</button>
+                    </div>
+                    <div class="location-card" data-location="dungeon">
+                        <h3>🏛️ ПОДЗЕМЕЛЬЕ</h3>
+                        <p>Сложность: ★★★★★</p>
+                        <p>🎁 200 золота + 10 кристаллов</p>
+                        <button class="start-match-btn" data-cost-type="crystal">💎 НАЧАТЬ (1 КРИСТАЛЛ)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Герои -->
+        <div class="screen" id="screenHeroes">
+            <h2 class="section-title">⚔️ ВАШИ ГЕРОИ</h2>
+            <div class="heroes-grid" id="heroesGrid"></div>
+            <button class="create-hero-btn" id="createHeroBtn">✨ СОЗДАТЬ ГЕРОЯ</button>
+        </div>
+
+        <!-- Крафт -->
+        <div class="screen" id="screenCrafting">
+            <h2 class="section-title">🔨 КРАФТ ПРЕДМЕТОВ</h2>
+            <div class="items-grid" id="craftingGrid"></div>
+            <div class="inventory-section">
+                <h3>🎒 ИНВЕНТАРЬ</h3>
+                <div class="inventory-items" id="inventoryItems"></div>
+            </div>
+        </div>
+
+        <!-- Магазин -->
+        <div class="screen" id="screenShop">
+            <h2 class="section-title">🛒 МАГАЗИН</h2>
+            <div class="items-grid" id="shopGrid"></div>
+            <div class="inventory-section">
+                <h3>🎒 ИНВЕНТАРЬ</h3>
+                <div class="inventory-items" id="shopInventoryItems"></div>
+            </div>
+        </div>
+
+        <!-- Арена -->
+        <div class="screen" id="screenArena">
+            <div class="arena-game-container">
+                <div class="arena-header">
+                    <div class="arena-stats">
+                        <div class="stat">❤️ <span id="arenaHp">100</span>/<span id="arenaMaxHp">100</span></div>
+                        <div class="stat">⚔️ <span id="arenaAttack">15</span></div>
+                        <div class="stat">⏱️ <span id="arenaTimer">0:00</span></div>
+                        <div class="stat">🎯 УР. <span id="arenaLevel">1</span></div>
+                        <div class="stat">💀 <span id="enemyCount">0</span></div>
+                    </div>
+                    <button class="pause-btn" id="pauseBtn">⏸️</button>
+                </div>
+                <canvas id="gameCanvas"></canvas>
+                <div class="joystick-container" id="joystickContainer">
+                    <div class="joystick-base"><div class="joystick-thumb" id="joystickThumb"></div></div>
+                </div>
+                <div class="pause-menu" id="pauseMenu" style="display:none">
+                    <h3>⏸️ ПАУЗА</h3>
+                    <button class="resume-btn" id="resumeBtn">ПРОДОЛЖИТЬ</button>
+                    <button class="exit-arena-btn" id="exitArenaBtn">ВЫЙТИ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальные окна -->
+    <div class="modal" id="createHeroModal" style="display:none">
+        <div class="modal-content">
+            <h3>✨ СОЗДАНИЕ ГЕРОЯ</h3>
+            <input type="text" id="heroName" placeholder="Имя героя">
+            <select id="heroClass">
+                <option value="warrior">🗡️ ВОИН - 150 HP, 15 атаки</option>
+                <option value="archer">🏹 ЛУЧНИК - 100 HP, 12 атаки</option>
+                <option value="mage">🔮 МАГ - 80 HP, 20 атаки</option>
+            </select>
+            <div class="modal-buttons">
+                <button id="confirmCreateHero" style="background:#4caf50;color:white">СОЗДАТЬ</button>
+                <button id="cancelCreateHero" style="background:#f44336;color:white">ОТМЕНА</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="heroInfoModal" style="display:none">
+        <div class="modal-content">
+            <h3 id="heroInfoName"></h3>
+            <p>❤️ <span id="infoHp"></span>/<span id="infoMaxHp"></span></p>
+            <p>⚔️ <span id="infoAttack"></span></p>
+            <p>⭐ УР. <span id="infoLevel"></span></p>
+            <div id="heroInfoWeapon"></div>
+            <div class="modal-buttons">
+                <button id="selectHeroBtn" style="background:#ffd700">ВЫБРАТЬ</button>
+                <button id="closeHeroModal">ЗАКРЫТЬ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== ПРЕДМЕТЫ ====================
+        const Recipes = {
+            weapons: [
+                { id: 'wooden_sword', name: '🌲 Деревянный меч', damage: 5, cost: { gold: 50, iron: 2 }, desc: 'Простой деревянный меч' },
+                { id: 'iron_sword', name: '⚔️ Железный меч', damage: 12, cost: { gold: 120, iron: 8 }, desc: 'Крепкий железный меч' },
+                { id: 'steel_sword', name: '🗡️ Стальной клинок', damage: 20, cost: { gold: 250, iron: 15 }, desc: 'Острый стальной меч' },
+                { id: 'dragon_blade', name: '🐉 Драконий клинок', damage: 35, cost: { gold: 500, crystal: 15, iron: 20 }, desc: 'Легендарное оружие' }
+            ],
+            consumables: [
+                { id: 'health_potion', name: '🧪 Зелье здоровья', heal: 50, cost: { gold: 40 }, desc: 'Восстанавливает 50 HP' },
+                { id: 'big_health_potion', name: '💪 Большое зелье', heal: 100, cost: { gold: 80, crystal: 2 }, desc: 'Восстанавливает 100 HP' },
+                { id: 'energy_potion', name: '✨ Зелье энергии', heal: 30, cost: { gold: 30 }, desc: 'Восстанавливает 30 энергии' }
+            ]
+        };
+
+        const ShopItems = {
+            weapons: [
+                { id: 'shop_iron_sword', name: '⚔️ Железный меч', damage: 12, cost: { gold: 150 }, desc: 'Готовый железный меч' },
+                { id: 'shop_bow', name: '🏹 Длинный лук', damage: 10, cost: { gold: 120, iron: 5 }, desc: 'Лук дальнего боя' },
+                { id: 'shop_magic_staff', name: '🔮 Магический посох', damage: 18, cost: { gold: 200, crystal: 5 }, desc: 'Посох мага' }
+            ],
+            consumables: [
+                { id: 'shop_health_potion', name: '🧪 Зелье здоровья', heal: 50, cost: { gold: 50 }, desc: 'Восстанавливает 50 HP' },
+                { id: 'shop_big_potion', name: '💪 Большое зелье', heal: 100, cost: { gold: 100, crystal: 1 }, desc: 'Восстанавливает 100 HP' }
+            ]
+        };
+
+        // ==================== СОСТОЯНИЕ ====================
+        const GameState = {
+            resources: { gold: 500, crystal: 50, food: 10, energy: 5, iron: 25 },
+            heroes: [],
+            currentHeroId: null,
+            inventory: { weapons: [], consumables: [] },
+
+            showMessage(msg, isError = false) {
+                const div = document.createElement('div');
+                div.className = 'message';
+                div.textContent = msg;
+                div.style.background = isError ? 'rgba(244,67,54,0.9)' : 'rgba(0,0,0,0.9)';
+                document.body.appendChild(div);
+                setTimeout(() => div.remove(), 2000);
+            },
+
+            updateUI() {
+                document.getElementById('goldAmount').textContent = this.resources.gold;
+                document.getElementById('crystalAmount').textContent = this.resources.crystal;
+                document.getElementById('foodAmount').textContent = this.resources.food;
+                document.getElementById('energyAmount').textContent = this.resources.energy;
+                document.getElementById('ironAmount').textContent = this.resources.iron;
+                
+                const hero = this.getCurrentHero();
+                const display = document.getElementById('currentHeroDisplay');
+                const weaponDisplay = document.getElementById('heroWeaponDisplay');
+                if (hero) {
+                    display.innerHTML = `<p>⭐ ${hero.name} - ${hero.className} Ур.${hero.level} ❤️${hero.hp}/${hero.maxHp} ⚔️${hero.attack}</p>`;
+                    weaponDisplay.innerHTML = hero.weapon ? `🗡️ Оружие: ${hero.weapon.name} (+${hero.weapon.damage} атаки)` : '🗡️ Оружие: Кулаки';
+                } else {
+                    display.innerHTML = '<p>❌ НЕ ВЫБРАН</p>';
+                    weaponDisplay.innerHTML = '';
+                }
+                this.updateHeroesList();
+                this.updateInventoryDisplay();
+                this.updateCraftingGrid();
+                this.updateShopGrid();
+            },
+
+            getCurrentHero() { return this.heroes.find(h => h.id === this.currentHeroId); },
+            setCurrentHero(id) { this.currentHeroId = id; this.save(); this.updateUI(); this.showMessage(`✅ Выбран герой ${this.getCurrentHero()?.name}`); },
+            addHero(hero) { this.heroes.push(hero); if(!this.currentHeroId) this.currentHeroId = hero.id; this.save(); this.updateUI(); this.showMessage(`✨ Создан ${hero.name}!`); },
+
+            updateHeroesList() {
+                const grid = document.getElementById('heroesGrid');
+                if(!grid) return;
+                grid.innerHTML = '';
+                this.heroes.forEach(hero => {
+                    const card = document.createElement('div');
+                    card.className = 'hero-card' + (this.currentHeroId === hero.id ? ' selected' : '');
+                    card.innerHTML = `<h3>${hero.name}</h3><p>${hero.className}</p><p>⭐${hero.level}</p><p>❤️${hero.hp}</p><p>⚔️${hero.attack}</p>`;
+                    card.onclick = () => this.showHeroInfo(hero);
+                    grid.appendChild(card);
+                });
+            },
+
+            showHeroInfo(hero) {
+                document.getElementById('heroInfoName').textContent = `${hero.name} - ${hero.className}`;
+                document.getElementById('infoHp').textContent = hero.hp;
+                document.getElementById('infoMaxHp').textContent = hero.maxHp;
+                document.getElementById('infoAttack').textContent = hero.attack;
+                document.getElementById('infoLevel').textContent = hero.level;
+                const weaponDiv = document.getElementById('heroInfoWeapon');
+                weaponDiv.innerHTML = hero.weapon ? `<p>🗡️ ${hero.weapon.name} (+${hero.weapon.damage})</p>` : '<p>🗡️ Без оружия</p>';
+                document.getElementById('heroInfoModal').dataset.heroId = hero.id;
+                document.getElementById('heroInfoModal').style.display = 'flex';
+            },
+
+            updateResource(type, amount) {
+                this.resources[type] = Math.max(0, this.resources[type] + amount);
+                this.save();
+                this.updateUI();
+            },
+
+            canAfford(cost) {
+                for(let [res, amt] of Object.entries(cost)) {
+                    if(this.resources[res] < amt) return false;
+                }
+                return true;
+            },
+
+            spendResources(cost) {
+                for(let [res, amt] of Object.entries(cost)) {
+                    this.resources[res] -= amt;
+                }
+                this.save();
+                this.updateUI();
+            },
+
+            addToInventory(item) {
+                if(item.damage) {
+                    this.inventory.weapons.push(item);
+                } else {
+                    this.inventory.consumables.push(item);
+                }
+                this.save();
+                this.updateUI();
+                this.showMessage(`📦 Получен: ${item.name}!`);
+            },
+
+            equipWeapon(hero, weapon) {
+                if(hero.weapon) {
+                    this.inventory.weapons.push(hero.weapon);
+                }
+                hero.weapon = weapon;
+                hero.attack = hero.baseAttack + weapon.damage;
+                const idx = this.inventory.weapons.findIndex(w => w.id === weapon.id);
+                if(idx > -1) this.inventory.weapons.splice(idx, 1);
+                this.save();
+                this.updateUI();
+                this.showMessage(`⚔️ ${hero.name} экипировал ${weapon.name}! (+${weapon.damage} атаки)`);
+            },
+
+            useConsumable(hero, item) {
+                hero.hp = Math.min(hero.maxHp, hero.hp + item.heal);
+                const idx = this.inventory.consumables.findIndex(c => c.id === item.id);
+                if(idx > -1) this.inventory.consumables.splice(idx, 1);
+                this.save();
+                this.updateUI();
+                this.showMessage(`💚 ${hero.name} использовал ${item.name}! Восстановлено ${item.heal} HP`);
+            },
+
+            updateInventoryDisplay() {
+                const containers = ['inventoryItems', 'shopInventoryItems'];
+                containers.forEach(containerId => {
+                    const container = document.getElementById(containerId);
+                    if(container) {
+                        container.innerHTML = '';
+                        const hero = this.getCurrentHero();
+                        this.inventory.weapons.forEach(weapon => {
+                            const div = document.createElement('div');
+                            div.className = 'inventory-item';
+                            div.innerHTML = `<strong>${weapon.name}</strong><br>⚔️ +${weapon.damage}<br><button class="equip-btn" data-id="${weapon.id}" data-type="weapon">ЭКИПИРОВАТЬ</button>`;
+                            container.appendChild(div);
+                        });
+                        this.inventory.consumables.forEach(cons => {
+                            const div = document.createElement('div');
+                            div.className = 'inventory-item';
+                            div.innerHTML = `<strong>${cons.name}</strong><br>❤️ +${cons.heal}<br><button class="equip-btn" data-id="${cons.id}" data-type="consumable">ИСПОЛЬЗОВАТЬ</button>`;
+                            container.appendChild(div);
+                        });
+                        if(this.inventory.weapons.length === 0 && this.inventory.consumables.length === 0) {
+                            container.innerHTML = '<p style="color:#888;">📦 Инвентарь пуст</p>';
+                        }
+                        container.querySelectorAll('.equip-btn').forEach(btn => {
+                            btn.onclick = (e) => {
+                                e.stopPropagation();
+                                const id = btn.dataset.id;
+                                const type = btn.dataset.type;
+                                if(type === 'weapon') {
+                                    const weapon = this.inventory.weapons.find(w => w.id === id);
+                                    if(hero && weapon) this.equipWeapon(hero, weapon);
+                                    else if(!hero) this.showMessage('❌ Сначала выберите героя!', true);
+                                } else {
+                                    const cons = this.inventory.consumables.find(c => c.id === id);
+                                    if(hero && cons) this.useConsumable(hero, cons);
+                                    else if(!hero) this.showMessage('❌ Сначала выберите героя!', true);
+                                }
+                            };
+                        });
+                    }
+                });
+            },
+
+            updateCraftingGrid() {
+                const grid = document.getElementById('craftingGrid');
+                if(!grid) return;
+                grid.innerHTML = '';
+                [...Recipes.weapons, ...Recipes.consumables].forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'item-card';
+                    const costHtml = Object.entries(item.cost).map(([res, amt]) => {
+                        const emoji = { gold:'💰', crystal:'💎', iron:'🔩' }[res] || '📦';
+                        return `<span class="cost-item">${emoji} ${amt}</span>`;
+                    }).join('');
+                    const canCraft = this.canAfford(item.cost);
+                    card.innerHTML = `
+                        <h3>${item.name}</h3>
+                        <div class="item-desc">${item.desc || ''}</div>
+                        <div class="item-stats">
+                            ${item.damage ? `<p>⚔️ Урон: +${item.damage}</p>` : `<p>❤️ Восстановление: +${item.heal}</p>`}
+                        </div>
+                        <div class="cost-list">${costHtml}</div>
+                        <button class="action-btn ${!canCraft ? 'disabled' : ''}" data-item='${JSON.stringify(item)}'>🔨 СКРАФТИТЬ</button>
+                    `;
+                    grid.appendChild(card);
+                });
+                grid.querySelectorAll('.action-btn').forEach(btn => {
+                    btn.onclick = () => {
+                        if(btn.classList.contains('disabled')) {
+                            this.showMessage('❌ Не хватает ресурсов!', true);
+                            return;
+                        }
+                        const item = JSON.parse(btn.dataset.item);
+                        if(this.canAfford(item.cost)) {
+                            this.spendResources(item.cost);
+                            this.addToInventory(item);
+                        } else {
+                            this.showMessage('❌ Не хватает ресурсов!', true);
+                        }
+                    };
+                });
+            },
+
+            updateShopGrid() {
+                const grid = document.getElementById('shopGrid');
+                if(!grid) return;
+                grid.innerHTML = '';
+                [...ShopItems.weapons, ...ShopItems.consumables].forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'item-card';
+                    const costHtml = Object.entries(item.cost).map(([res, amt]) => {
+                        const emoji = { gold:'💰', crystal:'💎', iron:'🔩' }[res] || '📦';
+                        return `<span class="cost-item">${emoji} ${amt}</span>`;
+                    }).join('');
+                    const canBuy = this.canAfford(item.cost);
+                    card.innerHTML = `
+                        <h3>${item.name}</h3>
+                        <div class="item-desc">${item.desc || ''}</div>
+                        <div class="item-stats">
+                            ${item.damage ? `<p>⚔️ Урон: +${item.damage}</p>` : `<p>❤️ Восстановление: +${item.heal}</p>`}
+                        </div>
+                        <div class="cost-list">${costHtml}</div>
+                        <button class="action-btn ${!canBuy ? 'disabled' : ''}" data-item='${JSON.stringify(item)}'>🛒 КУПИТЬ</button>
+                    `;
+                    grid.appendChild(card);
+                });
+                grid.querySelectorAll('.action-btn').forEach(btn => {
+                    btn.onclick = () => {
+                        if(btn.classList.contains('disabled')) {
+                            this.showMessage('❌ Не хватает ресурсов!', true);
+                            return;
+                        }
+                        const item = JSON.parse(btn.dataset.item);
+                        if(this.canAfford(item.cost)) {
+                            this.spendResources(item.cost);
+                            this.addToInventory(item);
+                        } else {
+                            this.showMessage('❌ Не хватает ресурсов!', true);
+                        }
+                    };
+                });
+            },
+
+            save() { localStorage.setItem('arenaSurvivors', JSON.stringify({ resources: this.resources, heroes: this.heroes, currentHeroId: this.currentHeroId, inventory: this.inventory })); },
+            load() {
+                const saved = localStorage.getItem('arenaSurvivors');
+                if(saved) {
+                    const data = JSON.parse(saved);
+                    this.resources = data.resources;
+                    this.heroes = data.heroes.map(h => new Hero(h.name, h.class, h.id, h.level, h.hp, h.maxHp, h.attack, h.weapon, h.baseAttack));
+                    this.currentHeroId = data.currentHeroId;
+                    this.inventory = data.inventory || { weapons: [], consumables: [] };
+                }
+                this.updateUI();
+            }
+        };
+
+        class Hero {
+            constructor(name, className, id=null, level=1, hp=null, maxHp=null, attack=null, weapon=null, baseAttack=null) {
+                this.id = id || Date.now().toString();
+                this.name = name;
+                this.class = className;
+                this.className = { warrior:'🗡️ Воин', archer:'🏹 Лучник', mage:'🔮 Маг' }[className];
+                this.level = level;
+                const stats = { warrior:{hp:150,maxHp:150,attack:15}, archer:{hp:100,maxHp:100,attack:12}, mage:{hp:80,maxHp:80,attack:20} }[className];
+                this.hp = hp !== null ? hp : stats.hp;
+                this.maxHp = maxHp !== null ? maxHp : stats.maxHp;
+                this.baseAttack = baseAttack !== null ? baseAttack : stats.attack;
+                this.attack = attack !== null ? attack : stats.attack;
+                this.weapon = weapon || null;
+            }
+        }
+
+        // ==================== АРЕНА (упрощенно) ====================
+        let currentArena = null;
+
+        class ArenaGame {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            }
+            resize() {
+                this.screenW = window.innerWidth;
+                this.screenH = window.innerHeight - 70;
+                this.canvas.width = this.screenW;
+                this.canvas.height = this.screenH;
+            }
+            init(hero) {
+                this.hero = { ...hero, x: 1200, y: 900, radius: 20, vx:0, vy:0, speed: 250 };
+                this.enemies = [];
+                this.gameTime = 0;
+                this.isRunning = true;
+                this.isPaused = false;
+                this.keys = { w:false,s:false,a:false,d:false };
+                this.joystick = { active:false, x:0, y:0 };
+                this.spawnTimer = 0;
+                this.difficulty = 1;
+                this.gameLoop();
+            }
+            update(dt) {
+                if(!this.hero) return false;
+                this.gameTime += dt;
+                let mx=0, my=0;
+                if(this.keys.w) my-=1;
+                if(this.keys.s) my+=1;
+                if(this.keys.a) mx-=1;
+                if(this.keys.d) mx+=1;
+                if(this.joystick.active) { mx=this.joystick.x; my=this.joystick.y; }
+                if(mx!==0 || my!==0) {
+                    const len = Math.hypot(mx,my);
+                    this.hero.vx = mx/len * this.hero.speed;
+                    this.hero.vy = my/len * this.hero.speed;
+                } else { this.hero.vx = 0; this.hero.vy = 0; }
+                this.hero.x += this.hero.vx * dt;
+                this.hero.y += this.hero.vy * dt;
+                this.hero.x = Math.max(20, Math.min(2380, this.hero.x));
+                this.hero.y = Math.max(20, Math.min(1780, this.hero.y));
+                
+                if(this.spawnTimer <= 0 && this.enemies.length < 30) {
+                    this.enemies.push({ x:Math.random()*2400, y:Math.random()*1800, radius:18, hp:30+10*this.difficulty, maxHp:30+10*this.difficulty, dmg:5+2*this.difficulty, speed:70, color:'#8B4513' });
+                    this.spawnTimer = 1.2;
+                }
+                this.spawnTimer -= dt;
+                for(let e of this.enemies) {
+                    const dx = this.hero.x - e.x, dy = this.hero.y - e.y, dist = Math.hypot(dx,dy);
+                    if(dist>0) { e.vx = dx/dist * e.speed; e.vy = dy/dist * e.speed; }
+                    e.x += e.vx * dt;
+                    e.y += e.vy * dt;
+                    if(dist < e.radius + this.hero.radius) this.hero.hp -= e.dmg * dt;
+                }
+                return this.hero.hp > 0;
+            }
+            draw() {
+                this.ctx.fillStyle = '#1a3a1a';
+                this.ctx.fillRect(0,0,this.screenW,this.screenH);
+                for(let e of this.enemies) {
+                    this.ctx.fillStyle = e.color;
+                    this.ctx.beginPath();
+                    this.ctx.arc(e.x - 0, e.y - 0, e.radius, 0, Math.PI*2);
+                    this.ctx.fill();
+                }
+                this.ctx.fillStyle = '#4aff4a';
+                this.ctx.beginPath();
+                this.ctx.arc(this.hero.x - 0, this.hero.y - 0, 20, 0, Math.PI*2);
+                this.ctx.fill();
+                const hpPercent = this.hero.hp/this.hero.maxHp;
+                this.ctx.fillStyle = '#f00';
+                this.ctx.fillRect(this.hero.x-25, this.hero.y-30, 50, 6);
+                this.ctx.fillStyle = '#0f0';
+                this.ctx.fillRect(this.hero.x-25, this.hero.y-30, 50*hpPercent, 6);
+                document.getElementById('arenaHp').textContent = Math.floor(this.hero.hp);
+                document.getElementById('arenaMaxHp').textContent = this.hero.maxHp;
+                document.getElementById('arenaAttack').textContent = this.hero.attack;
+                document.getElementById('enemyCount').textContent = this.enemies.length;
+            }
+            gameLoop() {
+                if(!this.isRunning) return;
+                const now = performance.now();
+                if(!this.lastTime) this.lastTime = now;
+                let dt = Math.min(0.033, (now - this.lastTime)/1000);
+                this.lastTime = now;
+                if(!this.isPaused) {
+                    const alive = this.update(dt);
+                    if(!alive) { this.gameOver(); return; }
+                }
+                this.draw();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+            gameOver() { alert(`💀 Погиб! Время: ${Math.floor(this.gameTime)} сек`); this.exit(); }
+            exit() { this.isRunning = false; document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById('screenLobby').classList.add('active'); document.querySelector('.game-nav').style.display = 'flex'; }
+            togglePause() { this.isPaused = !this.isPaused; document.getElementById('pauseMenu').style.display = this.isPaused ? 'flex' : 'none'; }
+        }
+
+        // ==================== ЗАПУСК ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            new UIManager();
+            initControls();
+        });
+
+        class UIManager {
+            constructor() {
+                this.initNav();
+                this.initHero();
+                this.initLocationButtons();
+                GameState.load();
+            }
+            initNav() {
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.onclick = () => {
+                        document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+                        document.getElementById(btn.dataset.screen).classList.add('active');
+                    };
+                });
+            }
+            initHero() {
+                document.getElementById('createHeroBtn').onclick = () => document.getElementById('createHeroModal').style.display='flex';
+                document.getElementById('confirmCreateHero').onclick = () => {
+                    const name = document.getElementById('heroName').value;
+                    const cls = document.getElementById('heroClass').value;
+                    if(name) GameState.addHero(new Hero(name, cls));
+                    document.getElementById('createHeroModal').style.display='none';
+                };
+                document.getElementById('cancelCreateHero').onclick = () => document.getElementById('createHeroModal').style.display='none';
+                document.getElementById('selectHeroBtn').onclick = () => {
+                    GameState.setCurrentHero(document.getElementById('heroInfoModal').dataset.heroId);
+                    document.getElementById('heroInfoModal').style.display='none';
+                };
+                document.getElementById('closeHeroModal').onclick = () => document.getElementById('heroInfoModal').style.display='none';
+            }
+            initLocationButtons() {
+                document.querySelectorAll('.start-match-btn').forEach(btn => {
+                    btn.onclick = (e) => {
+                        const card = btn.closest('.location-card');
+                        const costType = btn.dataset.costType;
+                        const hero = GameState.getCurrentHero();
+                        if(!hero) { alert('Выберите героя!'); return; }
+                        if(GameState.resources[costType] < 1) { alert('Не хватает ресурсов!'); return; }
+                        GameState.updateResource(costType, -1);
+                        document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+                        document.getElementById('screenArena').classList.add('active');
+                        document.querySelector('.game-nav').style.display = 'none';
+                        currentArena = new ArenaGame('gameCanvas');
+                        currentArena.init(hero);
+                    };
+                });
+            }
+        }
+
+        function initControls() {
+            window.addEventListener('keydown', (e) => {
+                if(currentArena) {
+                    const k = e.key.toLowerCase();
+                    if(k === 'w') currentArena.keys.w = true;
+                    if(k === 's') currentArena.keys.s = true;
+                    if(k === 'a') currentArena.keys.a = true;
+                    if(k === 'd') currentArena.keys.d = true;
+                    if(e.key === 'Escape') currentArena.togglePause();
+                }
+            });
+            window.addEventListener('keyup', (e) => {
+                if(currentArena) {
+                    const k = e.key.toLowerCase();
+                    if(k === 'w') currentArena.keys.w = false;
+                    if(k === 's') currentArena.keys.s = false;
+                    if(k === 'a') currentArena.keys.a = false;
+                    if(k === 'd') currentArena.keys.d = false;
+                }
+            });
+            const stick = document.getElementById('joystickContainer');
+            const thumb = document.getElementById('joystickThumb');
+            let active = false;
+            stick.addEventListener('touchstart', (e) => { e.preventDefault(); active=true; });
+            stick.addEventListener('touchmove', (e) => {
+                if(!active || !currentArena) return;
+                const rect = stick.getBoundingClientRect();
+                const center = { x: rect.left+60, y: rect.top+60 };
+                let dx = e.touches[0].clientX - center.x;
+                let dy = e.touches[0].clientY - center.y;
+                const dist = Math.hypot(dx,dy);
+                const maxR = 50;
+                if(dist > maxR) { dx = dx/dist*maxR; dy = dy/dist*maxR; }
+                thumb.style.transform = `translate(${dx}px, ${dy}px)`;
+                currentArena.joystick = { active: true, x: dx/maxR, y: dy/maxR };
+            });
+            stick.addEventListener('touchend', () => {
+                active = false;
+                thumb.style.transform = 'translate(0,0)';
+                if(currentArena) currentArena.joystick = { active: false, x:0, y:0 };
+            });
+            document.getElementById('resumeBtn').onclick = () => { if(currentArena) currentArena.togglePause(); };
+            document.getElementById('exitArenaBtn').onclick = () => { if(currentArena) currentArena.exit(); };
+            document.getElementById('pauseBtn').onclick = () => { if(currentArena) currentArena.togglePause(); };
+        }
+    </script>
+</body>
+</html>
